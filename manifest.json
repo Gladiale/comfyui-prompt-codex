@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Prompt Codex — ComfyUI Word Archive",
+  "version": "1.0.0",
+  "description": "ComfyUI用プロンプトワードをグループ管理し、最終プロンプトを自動生成するアーカイブ拡張機能。",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Prompt Codex",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage"]
+}

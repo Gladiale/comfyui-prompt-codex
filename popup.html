@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<title>Prompt Codex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Shippori+Mincho:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+  rel="stylesheet"
+/>
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="app-header">
+      <div class="emblem" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <polygon class="emblem-outer" points="50,4 93,27 93,73 50,96 7,73 7,27" />
+          <polygon class="emblem-inner" points="50,24 76,38 76,62 50,76 24,62 24,38" />
+          <line class="emblem-cross" x1="50" y1="36" x2="50" y2="64" />
+          <line class="emblem-cross" x1="36" y1="50" x2="64" y2="50" />
+          <circle class="emblem-core" cx="50" cy="50" r="4.2" />
+        </svg>
+      </div>
+      <div class="title-block">
+        <h1>PROMPT CODEX</h1>
+        <p class="subtitle">EVA-01 ARCHIVE TERMINAL — ComfyUI Word Registry</p>
+      </div>
+      <div class="header-status" aria-hidden="true">
+        <span class="status-dot"></span>
+        <span class="status-text">SYNC</span>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.2" y2="16.2" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="ワード・注釈を検索…" autocomplete="off" />
+        <button id="clearSearchBtn" class="clear-search-btn" title="検索をクリア" hidden>×</button>
+      </div>
+      <div class="toolbar-actions">
+        <button id="addGroupBtn" class="btn btn-ghost">
+          <span class="btn-icon">＋</span>グループ
+        </button>
+        <button id="exportBtn" class="btn btn-ghost" title="JSONとして書き出し">書き出し</button>
+        <button id="importBtn" class="btn btn-ghost" title="JSONから読み込み">読み込み</button>
+        <input id="importFile" type="file" accept="application/json" hidden />
+      </div>
+    </div>
+
+    <main class="layout">
+      <section class="panel panel-words">
+        <div class="panel-head">
+          <h2>WORD ARCHIVE <span class="jp">／ ワード階層</span></h2>
+        </div>
+        <div id="groupTree" class="group-tree"></div>
+        <div id="emptyState" class="empty-state" hidden>
+          <p>まだ記録がありません。</p>
+          <p class="empty-sub">「＋ グループ」からキャラクター・背景・光などのグループを作成してください。</p>
+        </div>
+        <div id="noResultsState" class="empty-state" hidden>
+          <p>該当するワードが見つかりません。</p>
+        </div>
+      </section>
+
+      <section class="panel panel-summary">
+        <div class="panel-head">
+          <h2>FINAL SEQUENCE <span class="jp">／ 総括</span></h2>
+        </div>
+
+        <div class="summary-box">
+          <textarea id="summaryText" readonly placeholder="ワードを選択すると、ここに最終プロンプトが生成されます。"></textarea>
+          <div class="summary-meta">
+            <span id="wordCount" class="word-count">0 words</span>
+            <button id="copyBtn" class="btn btn-accent">コピー</button>
+          </div>
+        </div>
+
+        <div class="summary-chips-head">SELECTED</div>
+        <div id="summaryChips" class="summary-chips"></div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
