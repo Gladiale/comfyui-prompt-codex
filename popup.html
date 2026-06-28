@@ -87,6 +87,16 @@
     </main>
 
     <div id="toast" class="toast" hidden></div>
+
+    <div id="confirmDialog" class="confirm-overlay" hidden>
+      <div class="confirm-box">
+        <p class="confirm-msg" id="confirmMsg"></p>
+        <div class="confirm-actions">
+          <button id="confirmCancelBtn" class="btn btn-ghost">キャンセル</button>
+          <button id="confirmOkBtn" class="btn btn-danger">削除</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="popup.js"></script>

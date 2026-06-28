@@ -211,6 +211,10 @@
   const $importFile = document.getElementById("importFile");
   const $copyBtn = document.getElementById("copyBtn");
   const $toast = document.getElementById("toast");
+  const $confirmDialog = document.getElementById("confirmDialog");
+  const $confirmMsg = document.getElementById("confirmMsg");
+  const $confirmOkBtn = document.getElementById("confirmOkBtn");
+  const $confirmCancelBtn = document.getElementById("confirmCancelBtn");
 
   /* --------------------------------------------------------- toast helper */
 
@@ -224,6 +228,36 @@
       $toast.classList.remove("show");
       setTimeout(() => { $toast.hidden = true; }, 240);
     }, 1700);
+  }
+
+  /* ---------------------------------------------------- confirm dialog */
+
+  function showConfirm(msg) {
+    return new Promise((resolve) => {
+      $confirmMsg.textContent = msg;
+      $confirmDialog.hidden = false;
+      requestAnimationFrame(() => $confirmDialog.classList.add("show"));
+
+      const cleanup = () => {
+        $confirmDialog.classList.remove("show");
+        setTimeout(() => { $confirmDialog.hidden = true; }, 220);
+        $confirmOkBtn.removeEventListener("click", onOk);
+        $confirmCancelBtn.removeEventListener("click", onCancel);
+        document.removeEventListener("keydown", onKey);
+      };
+
+      const onOk = () => { cleanup(); resolve(true); };
+      const onCancel = () => { cleanup(); resolve(false); };
+      const onKey = (e) => {
+        if (e.key === "Escape") { e.preventDefault(); onCancel(); }
+        if (e.key === "Enter") { e.preventDefault(); onOk(); }
+      };
+
+      $confirmOkBtn.addEventListener("click", onOk);
+      $confirmCancelBtn.addEventListener("click", onCancel);
+      document.addEventListener("keydown", onKey);
+      $confirmOkBtn.focus();
+    });
   }
 
   /* ------------------------------------------------------- FLIP animation
@@ -393,15 +427,7 @@
     const subgroups = groupNode.children.filter((c) => c.type === "group");
     const words = groupNode.children.filter((c) => c.type === "word");
 
-    // サブグループ
-    subgroups.forEach((sg) => {
-      const visible = nodeMatchesSearch(sg, query);
-      const el = renderGroupNode(sg, depth + 1, query);
-      if (!visible) el.style.display = "none";
-      container.appendChild(el);
-    });
-
-    // ワード行
+    // ワード行（サブグループより上に配置）
     const wordsRow = document.createElement("div");
     wordsRow.className = "words-row";
     wordsRow.setAttribute("data-words-of", groupNode.id);
@@ -413,6 +439,14 @@
     });
     attachWordDropZone(wordsRow, groupNode);
     container.appendChild(wordsRow);
+
+    // サブグループ（ワードの下に配置）
+    subgroups.forEach((sg) => {
+      const visible = nodeMatchesSearch(sg, query);
+      const el = renderGroupNode(sg, depth + 1, query);
+      if (!visible) el.style.display = "none";
+      container.appendChild(el);
+    });
 
     // 追加行
     const addRow = document.createElement("div");
@@ -595,13 +629,14 @@
     input.addEventListener("blur", () => commit());
   }
 
-  function deleteGroup(node) {
+  async function deleteGroup(node) {
     const total = countAllWords(node);
     const subCount = countGroupsRecursive(node) - 1;
     const msg = total > 0 || subCount > 0
       ? `「${node.name}」と内部の${subCount}個のサブグループ・${total}個のワードを削除します。よろしいですか？`
       : `「${node.name}」を削除します。よろしいですか？`;
-    if (!confirm(msg)) return;
+    const ok = await showConfirm(msg);
+    if (!ok) return;
     removeNodeById(state.tree, node.id);
     render();
   }
@@ -625,9 +660,33 @@
     });
   }
 
-  function deleteWord(id) {
+  async function deleteWord(id) {
+    const loc = findNodeLocation(state.tree, id);
+    const wordName = loc ? loc.node.text : "このワード";
+    const ok = await showConfirm(`「${wordName}」を削除します。よろしいですか？`);
+    if (!ok) return;
     removeNodeById(state.tree, id);
     render();
+  }
+
+  function deselectWordByText(text) {
+    const key = text.trim().toLowerCase();
+    if (!key) return;
+    // ツリー全体から一致するワードをすべて選択解除
+    deselectMatchingWords(state.tree, key);
+    render();
+  }
+
+  function deselectMatchingWords(children, key) {
+    for (const node of children) {
+      if (node.type === "word") {
+        if (node.text.trim().toLowerCase() === key && node.selected) {
+          node.selected = false;
+        }
+      } else if (node.type === "group") {
+        deselectMatchingWords(node.children, key);
+      }
+    }
   }
 
   function startEditWord(word, chipEl) {
@@ -872,15 +931,47 @@
   // ルート(group-tree)自体へのドロップ = 最上位への移動 / 並べ替え
   $groupTree.addEventListener("dragover", (e) => {
     if (!dragInfo || dragInfo.kind !== "group") return;
-    if (e.target !== $groupTree) return;
+    // グループヘッダー上での dragover は各ヘッダーのハンドラが stopPropagation で処理するため、
+    // ここに到達するのは group-tree の空き領域上のみ
     e.preventDefault();
+    document.querySelectorAll(".drag-over-self").forEach((el) => el.classList.remove("drag-over-self"));
+    clearIndicator();
+    currentIndicator = makeIndicator();
+    // 最後のグループノードの後ろにインジケータを挿入（末尾への追加を示す）
+    const groupNodes = $groupTree.querySelectorAll(":scope > .group-node");
+    const lastGroup = groupNodes.length > 0 ? groupNodes[groupNodes.length - 1] : null;
+    if (lastGroup) {
+      lastGroup.insertAdjacentElement("afterend", currentIndicator);
+    } else {
+      $groupTree.appendChild(currentIndicator);
+    }
   });
   $groupTree.addEventListener("drop", (e) => {
     if (!dragInfo || dragInfo.kind !== "group") return;
-    if (e.target !== $groupTree) return;
+    // グループヘッダー上のドロップは stopPropagation によりここに到達しない
     e.preventDefault();
+    e.stopPropagation();
     const removed = removeNodeById(state.tree, dragInfo.id);
-    if (removed) state.tree.push(removed);
+    if (!removed) { clearIndicator(); return; }
+    // インジケータの位置を基準に挿入位置を決定
+    if (currentIndicator && currentIndicator.parentNode === $groupTree) {
+      const ref = currentIndicator.previousElementSibling;
+      if (ref && ref.classList.contains("group-node") && ref.hasAttribute("data-id")) {
+        const refId = ref.getAttribute("data-id");
+        const loc = findNodeLocation(state.tree, refId);
+        if (loc) {
+          const idx = loc.parentChildren.findIndex((c) => c.id === refId);
+          loc.parentChildren.splice(idx + 1, 0, removed);
+        } else {
+          state.tree.push(removed);
+        }
+      } else {
+        state.tree.unshift(removed);
+      }
+    } else {
+      state.tree.push(removed);
+    }
+    document.querySelectorAll(".drag-over-self").forEach((el) => el.classList.remove("drag-over-self"));
     clearIndicator();
     render();
   });
@@ -912,6 +1003,8 @@
       const chip = document.createElement("span");
       chip.className = "summary-chip";
       chip.textContent = w;
+      chip.title = "クリックで選択解除";
+      chip.addEventListener("click", () => deselectWordByText(w));
       $summaryChips.appendChild(chip);
     });
   }
