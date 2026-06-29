@@ -1,3 +1,5 @@
+# インストール時は必ず_fixed_log.md, _prompt.mdこの二つのファイルを削除して
+
 # Prompt Codex — ComfyUI Word Archive
 
 ComfyUI用のプロンプトワードを、グループ階層で記録・管理するChrome拡張機能です。
